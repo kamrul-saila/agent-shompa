@@ -51,7 +51,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font
 .view{display:none}.view.on{display:block}
 #login{max-width:440px}
 @media(max-width:700px){.row,.secret{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:520px){header b{font-size:18px}header .band{padding-block:8px 6px}nav a{padding:6px 10px;min-height:40px;font-size:14px}.band{padding:14px 10px}h1{font-size:26px}.kpi strong{font-size:24px}.box{padding:12px;border-radius:12px}}
+@media(max-width:520px){nav{flex-wrap:wrap}header b{font-size:18px}header .band{padding-block:8px 6px}nav a{padding:6px 10px;min-height:40px;font-size:14px}.band{padding:14px 10px}h1{font-size:26px}.kpi strong{font-size:24px}.box{padding:12px;border-radius:12px}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 </head>
@@ -444,7 +444,7 @@ function renderAgentHome(){
   const open=F.filter(f=>f.status==='open').length,wk=Date.now()-7*864e5,ch=CH.filter(c=>+new Date(c.made_at)>wk).length;
   const sent=ACT.filter(a=>a.kind==='bing_submit'&&+new Date(a.at)>Date.now()-864e5).reduce((n,a)=>n+(+(a.message.match(/^\d+/)||[0])[0]),0);
   $('ak').innerHTML=[['Articles published today',`${pub}/${sites.filter(s=>s.connector_ok).length||sites.length}`,'var(--org)'],['Findings waiting for you',open,'var(--red)'],['Changes this week',ch,'var(--grn)'],['Pages sent to Bing today',sent,'var(--teal)']].map(k=>`<div class="kpi" style="--c:${k[2]}"><span>${k[0]}</span><strong>${k[1]}</strong></div>`).join('');
-  $('alog').innerHTML=ACT.length?ACT.slice(0,10).map(a=>`<div style="display:flex;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px"><span class="muted" style="white-space:nowrap">${new Date(a.at).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span><span class="${a.ok?'':'bad'}"><b>${esc(dom(a.site_id))}</b> ${esc(a.message)}</span></div>`).join(''):'<p class="sub">Nothing yet. The agent wakes every 15 minutes: it reads WordPress, runs the weekly audit, plans keywords, then writes one article per website per day.</p>';
+  $('alog').innerHTML=ACT.length?ACT.slice(0,10).map(a=>`<div style="display:flex;flex-wrap:wrap;column-gap:10px;row-gap:2px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px"><span class="muted" style="white-space:nowrap;flex:0 0 auto">${new Date(a.at).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span><span class="${a.ok?'':'bad'}" style="flex:1 1 220px;min-width:0;overflow-wrap:anywhere"><b>${esc(dom(a.site_id))}</b> ${esc(a.message)}</span></div>`).join(''):'<p class="sub">Nothing yet. The agent wakes every 15 minutes: it reads WordPress, runs the weekly audit, plans keywords, then writes one article per website per day.</p>';
 }
 const BTN={title_mismatch:[['accept','Accept new title'],['rewrite','Rewrite article']],low_ctr:[['accept','Accept new title'],['rewrite','Rewrite article']],old_content:[['draft','Move to draft'],['trash','Trash'],['rewrite','Rewrite']],off_topic:[['draft','Move to draft'],['trash','Trash']],duplicate:[['draft','Draft the weaker one'],['rewrite','Rewrite it']],thin:[['rewrite','Rewrite to 2000+ words']],not_indexed:[['accept','Send to Bing']]};
 function renderFindings2(){
