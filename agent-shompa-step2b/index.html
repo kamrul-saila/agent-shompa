@@ -129,7 +129,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font
   <div class="box"><div class="form"><label>Website<select id="ksite"></select></label><label>Period<select id="kwhen"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label><label>Came from<select id="ksrc"><option value="">All sources</option></select></label><button id="kreload">Refresh</button></div></div>
   <div class="kpis" id="kk" style="margin-top:12px"></div>
   <div class="box" style="--c:var(--org)" id="ccbox"><h2>Creator Connections <small class="muted" style="font-weight:400;font-size:14px">extra commission on clicked products</small></h2>
-    <p class="sub" style="font-size:14px">Every product visitors clicked, once. <b>Open in Creator Connections</b> copies the product's ASIN and opens Amazon: tap the search box, paste, search, and press Accept if a campaign appears. Then mark it here. A product marked Done or No campaign is never asked again.</p>
+    <p class="sub" style="font-size:14px">Every product visitors clicked, once. <b>Open in Creator Connections</b> opens Amazon with that product already searched (the ASIN is also copied, in case you need to paste it). Press Accept if a campaign appears, then mark it here. A product marked Done or No campaign is never asked again.</p>
     <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px" id="ccf"></div>
     <div id="cclist"></div></div>
   <div class="box" style="--c:var(--teal)"><h2>Where the visitors came from</h2><div class="srcbar" id="ksbar"></div><div class="legend" id="kslegend"></div></div>
@@ -591,8 +591,8 @@ document.addEventListener('click',e=>{if(e.target.id==='kreload')loadClicks(true
 
 /* ---------- Creator Connections list ---------- */
 let CC=[],ccFilter='pending';
-const CC_URL='https://affiliate-program.amazon.com/p/connect/requests';
-async function loadCC(){try{CC=await api('shompa_cc?select=asin,status,product,updated_at')}catch(e){CC=[]}}
+const ccUrl=a=>`https://affiliate-program.amazon.com/p/connect/requests?status=opportunity&type=affiliate-plus&keyword=${encodeURIComponent(a)}`;
+async function loadCC(){try{CC=(await api('shompa_cc?select=asin,state,product,updated_at')).map(r=>({...r,status:r.state==='accepted'?'done':'none'}))}catch(e){CC=[]}}
 function renderCC(){
   const today0=new Date();today0.setHours(0,0,0,0);
   const by=new Map();
@@ -613,11 +613,12 @@ async function ccCopy(t){try{await navigator.clipboard.writeText(t);return true}
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.ccf){ccFilter=b.dataset.ccf;renderCC();return}
   const row=b.closest('.cc');if(!row)return;const asin=row.dataset.asin;
-  if(b.hasAttribute('data-ccopen')){const ok=await ccCopy(asin);window.open(CC_URL,'_blank','noopener');toast(ok?`ASIN ${asin} copied. Paste it in the Creator Connections search box.`:`Search for ASIN ${asin} in Creator Connections.`);return}
+  if(b.hasAttribute('data-ccopen')){window.open(ccUrl(asin),'_blank','noopener');ccCopy(asin);return}
   if(b.hasAttribute('data-ccname')){const ok=await ccCopy(row.dataset.name);toast(ok?'Product name copied.':'Could not copy.',!ok);return}
   if(b.dataset.ccset){const status=b.dataset.ccset;row.querySelectorAll('button').forEach(x=>x.disabled=true);
-    try{await api('shompa_cc?on_conflict=owner,asin',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({asin,status,product:row.dataset.name||null,updated_at:new Date().toISOString()})});
-      const r=CC.find(x=>x.asin===asin);if(r)r.status=status;else CC.push({asin,status,product:row.dataset.name});renderCC();toast(status==='done'?'Marked done.':status==='none'?'Marked: no campaign.':'Moved back to pending.')}
+    try{if(status==='pending')await api(`shompa_cc?asin=eq.${encodeURIComponent(asin)}`,{method:'DELETE'});
+      else await api('shompa_cc?on_conflict=owner,asin',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({asin,state:status==='done'?'accepted':'none',product:row.dataset.name||null,updated_at:new Date().toISOString()})});
+      CC=CC.filter(x=>x.asin!==asin);if(status!=='pending')CC.push({asin,status,product:row.dataset.name});renderCC();toast(status==='done'?'Marked done.':status==='none'?'Marked: no campaign.':'Moved back to pending.')}
     catch(err){toast(err.message,true);row.querySelectorAll('button').forEach(x=>x.disabled=false)}}
 });
 
