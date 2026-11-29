@@ -24,6 +24,7 @@ nav a.on{background:#fff;color:var(--vio);font-weight:700}
 h1{font-size:clamp(28px,4.6vw,42px);line-height:1.05;margin:0 0 6px}
 h2{font-size:20px;margin:0 0 10px}
 .sub{color:var(--mute);margin:0;max-width:72ch}
+.chip{display:inline-block;border-radius:8px;padding:2px 8px;margin:2px 4px 2px 0;font-size:13.5px;font-weight:600}.chip.pub{background:light-dark(#eef0ff,#2a2550);color:light-dark(#3b2fb0,#c9c2ff)}.chip.bing{background:light-dark(#e3f5f2,#123a35);color:light-dark(#0b7466,#7fe0d0)}.chip.goog{background:light-dark(#fff1e0,#3d2a10);color:light-dark(#9a4f00,#ffc27a)}.chip.zero{background:light-dark(#fdeaea,#3d1818);color:light-dark(#b3261e,#ff9a92)}.sugg{background:light-dark(#f4f0ff,#241f3a);border-left:4px solid var(--vio);padding:6px 10px;border-radius:0 8px 8px 0;font-size:14px;margin:8px 0}.lastupd{font-size:13px;color:var(--teal);font-weight:600;margin:4px 0}.fmtrow{display:none;gap:6px;flex-wrap:wrap;margin-top:6px;padding:8px;border:1px dashed var(--vio);border-radius:10px}.fmtrow.on{display:flex}
 .box{background:var(--panel);border-radius:16px;padding:16px;margin-top:16px;border-top:4px solid var(--c,var(--vio))}
 .form{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;align-items:end}
 label{display:block;font-size:14px;color:var(--mute)}
@@ -57,7 +58,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font
 </head>
 <body>
 <header><div class="band"><b>Agent Shompa</b>
-  <nav id="nav" hidden><a href="#home">Today</a><a href="#agent">Agent</a><a href="#content">Content</a><a href="#changes">Changes</a><a href="#amazon">Amazon</a><a href="#sites">Websites</a><a href="#connections">Connections</a><a href="#files">Files</a><a href="#" id="out">Sign out</a></nav>
+  <nav id="nav" hidden><a href="#home">Today</a><a href="#agent">Agent</a><a href="#results">Results</a><a href="#content">Content</a><a href="#changes">Changes</a><a href="#amazon">Amazon</a><a href="#sites">Websites</a><a href="#connections">Connections</a><a href="#files">Files</a><a href="#" id="out">Sign out</a></nav>
 </div></header>
 <main>
 <section class="band view" id="v-login">
@@ -105,6 +106,14 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font
   <div class="box"><div class="form"><label>Website<select id="fsite"></select></label><label>Problem<select id="fkind"></select></label><button id="frun">Run audit now</button></div></div>
   <div id="flist2"></div>
   <details class="box" style="--c:var(--line)"><summary style="cursor:pointer;font-weight:700">History <small class="muted" id="fhcount"></small></summary><div id="fhist"></div></details>
+</section>
+
+<section class="band view" id="v-results">
+  <h1>Update results</h1>
+  <p class="sub">Every change the agent or you made, with Google and Bing results before and after 7, 14, 30, 60 and 90 days. If a page still gets nothing, you get a suggestion.</p>
+  <div class="box"><div class="form"><label>Website<select id="rsite"></select></label><label>Changes made<select id="rwhen"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="0">All</option></select></label></div></div>
+  <div class="kpis" id="rk" style="margin-top:12px"></div>
+  <div id="rlist"></div>
 </section>
 
 <section class="band view" id="v-content">
@@ -432,10 +441,10 @@ async function loadAgent(){
   try{[F,PL,CH,ACT]=await Promise.all([
     api('shompa_findings?select=*&order=created_at.desc&limit=400'),
     api(`shompa_plan?select=*&order=planned_for.desc&limit=300`),
-    api('shompa_changes?select=*&order=made_at.desc&limit=300'),
+    api('shompa_changes?select=*&order=made_at.desc&limit=1000'),
     api('shompa_activity?select=*&order=at.desc&limit=25')]);
   }catch(e){return}
-  renderAgentHome();renderFindings2();renderPlan();renderChanges();
+  renderAgentHome();renderFindings2();renderPlan();renderChanges();renderResults();
   clearTimeout(pollT);if(F.some(f=>f.status==='working')||PL.some(p=>p.status==='writing'))pollT=setTimeout(loadAgent,6000);
 }
 function siteOpts(sel,all){const v=$(sel).value;$(sel).innerHTML=(all?'<option value="">All websites</option>':'')+sites.map(s=>`<option value="${s.id}">${esc(s.domain)}</option>`).join('');if(v)$(sel).value=v}
@@ -446,16 +455,19 @@ function renderAgentHome(){
   $('ak').innerHTML=[['Articles published today',`${pub}/${sites.filter(s=>s.connector_ok).length||sites.length}`,'var(--org)'],['Findings waiting for you',open,'var(--red)'],['Changes this week',ch,'var(--grn)'],['Pages sent to Bing today',sent,'var(--teal)']].map(k=>`<div class="kpi" style="--c:${k[2]}"><span>${k[0]}</span><strong>${k[1]}</strong></div>`).join('');
   $('alog').innerHTML=ACT.length?ACT.slice(0,10).map(a=>`<div style="display:flex;flex-wrap:wrap;column-gap:10px;row-gap:2px;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px"><span class="muted" style="white-space:nowrap;flex:0 0 auto">${new Date(a.at).toLocaleString([],{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</span><span class="${a.ok?'':'bad'}" style="flex:1 1 220px;min-width:0;overflow-wrap:anywhere"><b>${esc(dom(a.site_id))}</b> ${esc(a.message)}</span></div>`).join(''):'<p class="sub">Nothing yet. The agent wakes every 15 minutes: it reads WordPress, runs the weekly audit, plans keywords, then writes one article per website per day.</p>';
 }
+const FMT=[['info','Info'],['vs','VS'],['best','Best-of review'],['product','Single product']];
 const BTN={title_mismatch:[['accept','Accept new title'],['rewrite','Rewrite article']],low_ctr:[['accept','Accept new title'],['rewrite','Rewrite article']],old_content:[['draft','Move to draft'],['trash','Trash'],['rewrite','Rewrite']],off_topic:[['draft','Move to draft'],['trash','Trash']],duplicate:[['draft','Draft the weaker one'],['rewrite','Rewrite it']],thin:[['rewrite','Rewrite to 2000+ words']],not_indexed:[['accept','Send to Bing']]};
+function chips(t){return String(t||'').split(/\s+·\s+|\s+-\s+(?=(Bing|Google))/).filter(Boolean).filter(x=>!/^(Bing|Google)$/.test(x)).map(x=>{const c=/^bing/i.test(x)?'bing':/^google/i.test(x)?'goog':'pub';const z=/\b0 clicks, 0 impressions/.test(x)?' zero':'';return `<span class="chip ${c}${z}">${esc(x).replace(/(\d[\d,.]*)/g,'<b>$1</b>')}</span>`}).join('')}
+function lastUpd(url){if(!url)return '';const n=u=>String(u||'').replace(/^https?:\/\/(www\.)?/,'').replace(/\/+$/,'');const c=CH.find(x=>n(x.url)===n(url)&&x.kind!=='share_request');return `<div class="lastupd">Last update by agent: ${c?`${esc(c.what)} · ${new Date(c.made_at).toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'})}`:'never'}</div>`}
 function renderFindings2(){
   siteOpts('fsite',true);
   const kinds=[...new Set(F.map(f=>f.kind))],kv=$('fkind').value;$('fkind').innerHTML='<option value="">All problems</option>'+kinds.map(k=>`<option value="${k}">${KIND[k]||k}</option>`).join('');$('fkind').value=kinds.includes(kv)?kv:'';
   const fs=$('fsite').value,fk=$('fkind').value,ok=f=>(!fs||f.site_id===fs)&&(!fk||f.kind===fk);
   const open=F.filter(f=>ok(f)&&(f.status==='open'||f.status==='working'||f.status==='failed'));
   $('flist2').innerHTML=open.map(f=>`<div class="box" data-f="${f.id}" style="--c:${f.status==='failed'?'var(--red)':'var(--vio)'}"><div style="font-size:13px"><b style="color:var(--vio)">${KIND[f.kind]||f.kind}</b> · ${esc(dom(f.site_id))}</div>
-    <h2 style="font-size:17px;margin:4px 0">${esc(f.headline)}</h2><p class="sub" style="font-size:14px">${esc(f.detail||'')}</p><p style="font-size:14px;margin:6px 0">Suggested: ${esc(f.suggestion||'')}</p>
+    <h2 style="font-size:17px;margin:4px 0">${esc(f.headline)}</h2><div>${chips(f.detail)}</div><div class="sugg"><b style="color:var(--vio)">Suggested:</b> ${esc(f.suggestion||'')}</div>${lastUpd(f.url)}
     ${f.url?`<p style="font-size:13px;margin:4px 0"><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.url)}</a></p>`:''}
-    ${f.status==='working'?'<p class="warn"><b>Working on it…</b></p>':`${f.status==='failed'?`<p class="bad" style="font-size:14px">Failed: ${esc(f.result)}</p>`:''}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${(BTN[f.kind]||[]).map((b,i)=>`<button class="${i?'':'pri'}" data-d="${b[0]}">${b[1]}</button>`).join('')}<button data-d="manual">Manual</button><button data-d="reject">Reject</button></div>`}</div>`).join('')||'<p class="sub" style="margin-top:14px">No open findings. The weekly audit adds new ones.</p>';
+    ${f.status==='working'?'<p class="warn"><b>Working on it…</b></p>':`${f.status==='failed'?`<p class="bad" style="font-size:14px">Failed: ${esc(f.result)}</p>`:''}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${(BTN[f.kind]||[]).filter(b=>!['rewrite','draft','trash'].includes(b[0])).map(b=>`<button class="pri" data-d="${b[0]}">${b[1]}</button>`).join('')}<button data-d="draft">Draft</button><button data-d="trash">Trash</button><button data-fmtopen="1">Rewrite ▾</button><button data-d="manual">Manual</button><button data-d="submit">Submit to Google &amp; Bing</button><button data-d="share">Social share</button><button data-d="no_action">No action</button></div><div class="fmtrow"><span style="font-size:13px;align-self:center"><b>Rewrite as:</b></span>${FMT.map(x=>`<button data-d="rewrite" data-fmt="${x[0]}"${['best','product'].includes(x[0])?' title="Needs the Amazon product step"':''}>${x[1]}</button>`).join('')}</div>`}</div>`).join('')||'<p class="sub" style="margin-top:14px">No open findings. The weekly audit adds new ones.</p>';
   const hist=F.filter(f=>ok(f)&&['done','manual','rejected'].includes(f.status));
   $('fhcount').textContent=`(${hist.length})`;
   $('fhist').innerHTML=hist.slice(0,80).map(f=>`<div style="padding:8px 0;border-bottom:1px solid var(--line);font-size:14px"><span class="pill ${f.status==='done'?'ok':f.status==='rejected'?'bad':'warn'}">${f.status}</span> <b>${esc(dom(f.site_id))}</b> ${esc(f.headline)}<div class="muted">${esc(f.result||'')}</div></div>`).join('');
@@ -465,6 +477,24 @@ function renderPlan(){
   const st={planned:'warn',writing:'warn',published:'ok',failed:'bad',skipped:'muted'};
   $('ctable').tBodies[0].innerHTML=PL.map(p=>`<tr><td style="white-space:nowrap">${fmtD(p.planned_for)}</td><td>${esc(dom(p.site_id))}</td><td><b>${esc(p.keyword)}</b>${p.why?`<div class="muted" style="font-size:12px">${esc(p.why)}</div>`:''}</td><td>${p.source==='bing_gap'?`Bing (${p.volume??'?'} impressions)`:'New topic'}</td><td><span class="pill ${st[p.status]||'muted'}">${p.status}</span>${p.url?`<div><a href="${esc(p.url)}" target="_blank" rel="noopener">Open article</a></div>`:''}${p.message?`<div class="muted" style="font-size:12px">${esc(p.message)}</div>`:''}</td></tr>`).join('')||'<tr><td colspan="5" class="muted">No plan yet. The agent plans automatically after the first audit, or press "Plan 7 more days".</td></tr>';
 }
+function rCell(m,before){if(!m)return '<span class="muted">—</span>';const g=`<span class="chip goog">G ${m.g_clicks??'–'} cl · ${m.g_impr??'–'} im${m.g_pos?` · #${(+m.g_pos).toFixed(0)}`:''} · ${m.g_indexed?'indexed':'not seen'}</span>`,b=`<span class="chip bing">B ${m.b_clicks??m.clicks??0} cl · ${m.b_impr??m.impr??0} im${(m.b_pos??m.pos)?` · #${(+(m.b_pos??m.pos)).toFixed(0)}`:''} · ${(m.b_indexed??(m.impr>0))?'indexed':'not seen'}</span>`;return g+b}
+function rAdvice(c){const age=(Date.now()-new Date(c.made_at))/864e5,v=c.verdict;if(v==='works')return '<span class="ok"><b>Working.</b> Keep it as it is.</span>';if(c.verdict==='undone')return 'Undone.';
+  if(age>=90&&v!=='works')return '<b class="bad">3 months, still no result.</b> Suggestion: merge it into a stronger post on the same topic, or move it to draft (trash only if it is off-topic for the site).';
+  if(age>=60&&v!=='works')return '<b class="warn">2 months, no result.</b> Suggestion: rewrite it in another format (VS or Info), or target a more specific keyword.';
+  if(age>=28&&['no_effect','worse'].includes(v))return '<b class="warn">1 month, no improvement.</b> Suggestion: write a new title from the searches it appears for, then submit it again.';
+  if(age>=14&&['no_effect','worse'].includes(v))return 'No change yet after 2 weeks. Make sure it is indexed (Submit to Google &amp; Bing).';
+  return '<span class="muted">Too early: wait for the next check.</span>'}
+function renderResults(){
+  siteOpts('rsite',true);const rs=$('rsite').value,days=+$('rwhen').value,from=days?Date.now()-days*864e5:0;
+  const KN={rewrite:'Rewrite',title:'New title',new_article:'New article',indexnow:'Submitted for indexing',draft:'Moved to draft',trash:'Trashed',cleanup:'Cleanup',share_request:'Social share'};
+  const L=CH.filter(c=>(!rs||c.site_id===rs)&&+new Date(c.made_at)>=from&&c.kind!=='cleanup');
+  const cnt=k=>L.filter(c=>c.verdict===k).length;
+  $('rk').innerHTML=[['Changes',L.length,'var(--vio)'],['Working',cnt('works'),'var(--grn)'],['No effect yet',cnt('no_effect'),'var(--org)'],['Worse',cnt('worse'),'var(--red)']].map(k=>`<div class="kpi" style="--c:${k[2]}"><span>${k[0]}</span><strong>${k[1]}</strong></div>`).join('');
+  $('rlist').innerHTML=L.slice(0,200).map(c=>`<div class="box" style="--c:${c.verdict==='works'?'var(--grn)':c.verdict==='worse'?'var(--red)':'var(--teal)'}"><div style="font-size:13px"><b style="color:var(--vio)">${KN[c.kind]||c.kind}</b> · ${esc(dom(c.site_id))} · ${new Date(c.made_at).toLocaleDateString([],{day:'numeric',month:'short',year:'numeric'})}</div><div style="font-weight:600;margin:4px 0">${esc(c.what)}</div>${c.url?`<div style="font-size:13px"><a href="${esc(c.url)}" target="_blank" rel="noopener">${esc(c.url)}</a></div>`:''}
+    <div class="scroll"><table style="font-size:13px;margin-top:6px"><tr><th>Before</th><td>${rCell(c.before)}</td></tr><tr><th>Day 7</th><td>${rCell(c.d7)}</td></tr><tr><th>Day 15</th><td>${rCell(c.d14)}</td></tr><tr><th>Day 30</th><td>${rCell(c.d28)}</td></tr><tr><th>Day 60</th><td>${rCell(c.d60)}</td></tr><tr><th>Day 90</th><td>${rCell(c.d90)}</td></tr></table></div>
+    <div class="sugg">${rAdvice(c)}</div></div>`).join('')||'<p class="sub" style="margin-top:12px">No changes in this period.</p>';
+}
+['rsite','rwhen'].forEach(id=>document.addEventListener('change',e=>{if(e.target.id===id)renderResults()}));
 const met=m=>m?`${m.clicks} clicks · ${m.impr} impr${m.pos?` · #${m.pos}`:''}`:'—';
 function renderChanges(){
   const V={works:'ok',no_effect:'warn',worse:'bad',too_early:'muted'};
@@ -478,10 +508,11 @@ $('frun').addEventListener('click',async e=>{const b=e.currentTarget,s=$('fsite'
 $('cplan').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;$('cmsg').textContent='Planning…';try{const j=await agent({action:'plan',site:$('csite').value});$('cmsg').textContent=j.message;loadAgent()}catch(err){$('cmsg').textContent='';toast(err.message,true)}finally{b.disabled=false}});
 $('cwrite').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;try{const j=await agent({action:'write_now',site:$('csite').value});$('cmsg').textContent=j.message;setTimeout(loadAgent,3000)}catch(err){toast(err.message,true)}finally{b.disabled=false}});
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.fmtopen){b.closest('[data-f]').querySelector('.fmtrow').classList.toggle('on');return}
   if(b.dataset.d){const card=b.closest('[data-f]');const d=b.dataset.d;
     if(['trash','reject'].includes(d)&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=d==='trash'?'Tap again to trash':'Tap again to reject';return}
     card.querySelectorAll('button').forEach(x=>x.disabled=true);
-    try{await agent({action:'decide',finding:+card.dataset.f,decision:d});const f=F.find(x=>x.id===+card.dataset.f);if(f)f.status=['manual','reject'].includes(d)?(d==='reject'?'rejected':'manual'):'working';renderFindings2();setTimeout(loadAgent,2500)}
+    try{await agent({action:'decide',finding:+card.dataset.f,decision:d,format:b.dataset.fmt||'info'});const f=F.find(x=>x.id===+card.dataset.f);if(f)f.status=['manual','reject','no_action'].includes(d)?(d==='manual'?'manual':'rejected'):'working';renderFindings2();setTimeout(loadAgent,2500)}
     catch(err){toast(err.message,true);card.querySelectorAll('button').forEach(x=>x.disabled=false)}}
   if(b.dataset.undo){if(b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent='Tap again to undo';return}
     b.disabled=true;try{const j=await agent({action:'undo',change:+b.dataset.undo});toast(j.message);loadAgent()}catch(err){toast(err.message,true);b.disabled=false}}
@@ -646,7 +677,7 @@ $('lf').addEventListener('submit',async e=>{e.preventDefault();const b=e.target.
     await auth({email:$('lemail').value.trim(),password:$('lpass').value},'password');store.set('sh_key',S.key);$('lpass').value='';start()}
   catch(err){if(!store.get('sh_key'))S.key=null;toast(err.message,true)}finally{b.disabled=false}});
 $('out').addEventListener('click',e=>{e.preventDefault();S.access=null;S.refresh=null;store.set('sh_refresh',null);show('login')});
-const views=['home','agent','content','changes','amazon','sites','connections','files'];
+const views=['home','agent','results','content','changes','amazon','sites','connections','files'];
 function show(v){$('nav').hidden=v==='login';document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.getAttribute('href')==='#'+v))}
 function route(){if(!S.access&&!S.refresh)return show('login');const v=location.hash.slice(1),ok=views.includes(v)?v:'home';show(ok);if(ok==='files'){loadFiles().catch(e=>toast(e.message,true));checkSaila()}}
 addEventListener('hashchange',route);
