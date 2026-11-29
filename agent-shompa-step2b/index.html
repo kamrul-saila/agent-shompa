@@ -58,6 +58,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font
 @media(max-width:600px){.cc{grid-template-columns:minmax(0,1fr)}}
 .feed{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.feed .tm{color:var(--mute);font-size:13px;white-space:nowrap;padding-top:2px}.feed b{word-break:break-word}.feed .chip{font-size:12.5px;padding:1px 7px}
 @keyframes flash{from{background:light-dark(#fff4d6,#3d3210)}to{background:transparent}}.feed.fresh{animation:flash 3s ease-out}
+.bulkbar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;position:sticky;top:0;z-index:5}.bulkbar button{min-height:40px}.selall{display:flex;gap:6px;align-items:center;font-weight:700}
+.fsel{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--vio);cursor:pointer}.fsel input,.selall input,.autosw input{width:20px;height:20px;accent-color:var(--vio)}
+[data-f].sel{outline:3px solid var(--vio);outline-offset:-3px}[data-f] button.picked{background:var(--vio);border-color:var(--vio);color:#fff}[data-f] .willdo{font-size:13px;font-weight:700;color:var(--vio);margin-top:6px}
+.autosw{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.autosw .on{color:var(--grn);font-weight:800}
 .view{display:none}.view.on{display:block}
 #login{max-width:440px}
 @media(max-width:700px){.row,.secret{grid-template-columns:minmax(0,1fr)}}
@@ -112,7 +116,11 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font
 <section class="band view" id="v-agent">
   <h1>Agent</h1>
   <p class="sub">The weekly audit checks every website for Bing. Nothing changes until you choose. Accept and Rewrite run straight away. The old version is always saved first, so any change can be undone on the Changes tab.</p>
-  <div class="box"><div class="form"><label>Website<select id="fsite"></select></label><label>Problem<select id="fkind"></select></label><button id="frun">Run audit now</button></div></div>
+  <div class="box" style="--c:var(--grn)"><h2>Auto mode per website</h2><p class="sub" style="font-size:14px">When a website is on <b>Auto</b>, the agent carries out its own suggestion for every finding by itself, every day: rewrite, draft, trash, new title, submit to Google &amp; Bing, social share. Limits per website: max 5 rewrites a day and max 60 trash a week (after that it rewrites or drafts instead). Daily writing and publishing continue as now.</p><div id="autolist"></div></div>
+  <div class="box"><div class="form"><label>Website<select id="fsite"></select></label><label>Problem<select id="fkind"></select></label><button id="frun">Run audit now</button><button id="fdl">⬇ Download findings</button></div></div>
+  <div class="box bulkbar" id="bulkbar"><label class="selall"><input type="checkbox" id="fselall"> Select all shown</label><span id="fselcount" class="muted">0 selected</span>
+    <button class="pri" id="fupd">Update selected</button><button id="fauto">Update auto (suggested)</button>
+    <p class="sub" style="font-size:13px;margin:6px 0 0;flex-basis:100%">Tick findings on the left. On a ticked finding, the buttons only <b>choose</b> the action (shown with ✓); nothing runs until you press <b>Update selected</b>. Not chosen = the agent's suggestion. <b>Update auto</b> uses the suggestion for every ticked finding.</p></div>
   <div id="flist2"></div>
   <details class="box" style="--c:var(--line)"><summary style="cursor:pointer;font-weight:700">History <small class="muted" id="fhcount"></small></summary><div id="fhist"></div></details>
 </section>
@@ -120,7 +128,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font
 <section class="band view" id="v-results">
   <h1>Update results</h1>
   <p class="sub">Every change the agent or you made, with Google and Bing results before and after 7, 14, 30, 60 and 90 days. If a page still gets nothing, you get a suggestion.</p>
-  <div class="box"><div class="form"><label>Website<select id="rsite"></select></label><label>Changes made<select id="rwhen"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="0">All</option></select></label></div></div>
+  <div class="box"><div class="form"><label>Website<select id="rsite"></select></label><label>Changes made<select id="rwhen"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="0">All</option></select></label><button id="rdl">⬇ Download results</button></div></div>
   <div class="kpis" id="rk" style="margin-top:12px"></div>
   <div id="rlist"></div>
 </section>
@@ -129,7 +137,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font
   <h1>Amazon clicks <span class="pill ok" id="klive" style="font-size:14px;vertical-align:middle">● Live</span></h1>
   <p class="sub">Real-time clicks from your websites to Amazon: which page, which product, which link, where the visitor came from, and the Google/Bing searches that page is found for. Updates by itself every 20 seconds. Your own visits are not counted.</p>
   <div class="box" style="--c:var(--grn)"><h2>Latest clicks</h2><div id="kfeed"></div></div>
-  <div class="box"><div class="form"><label>Website<select id="ksite"></select></label><label>Period<select id="kwhen"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label><label>Came from<select id="ksrc"><option value="">All sources</option></select></label><button id="kreload">Refresh</button></div></div>
+  <div class="box"><div class="form"><label>Website<select id="ksite"></select></label><label>Period<select id="kwhen"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label><label>Came from<select id="ksrc"><option value="">All sources</option></select></label><button id="kreload">Refresh</button><button id="kdltoday">⬇ Today's clicks</button><button id="kdl">⬇ Clicks (this period)</button></div></div>
   <div class="kpis" id="kk" style="margin-top:12px"></div>
   <div class="box" style="--c:var(--org)" id="ccbox"><h2>Creator Connections <small class="muted" style="font-weight:400;font-size:14px">extra commission on clicked products</small></h2>
     <p class="sub" style="font-size:14px">Every product visitors clicked, once. <b>Open in Creator Connections</b> opens Amazon with that product already searched (the ASIN is also copied, in case you need to paste it). Press Accept if a campaign appears, then mark it here. A product marked Done or No campaign is never asked again.</p>
@@ -143,13 +151,14 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font
 <section class="band view" id="v-content">
   <h1>Content</h1>
   <p class="sub">One unique 2000+ word article per website per day, published automatically between 7 am and 4 pm US Eastern time. The plan comes from Bing searches your sites already appear for, plus new topics. Review articles (Amazon products) switch on once the Amazon connection is built.</p>
-  <div class="box"><div class="form"><label>Website<select id="csite"></select></label><button id="cplan">Plan 7 more days</button><button class="pri" id="cwrite">Write next article now</button></div><p class="sub" id="cmsg" style="margin-top:8px"></p></div>
+  <div class="box"><div class="form"><label>Website<select id="csite"></select></label><button id="cplan">Plan 7 more days</button><button class="pri" id="cwrite">Write next article now</button><button id="cdl">⬇ Download plan</button></div><p class="sub" id="cmsg" style="margin-top:8px"></p></div>
   <div class="box scroll"><table class="stack" id="ctable"><thead><tr><th>Date</th><th>Website</th><th>Keyword</th><th>Source</th><th>Status</th></tr></thead><tbody></tbody></table></div>
 </section>
 
 <section class="band view" id="v-changes">
   <h1>Changes</h1>
   <p class="sub">Every change is measured on Bing (28-day clicks, impressions and position of that page) before, and after 7, 14 and 28 days. The agent learns what works for each website.</p>
+  <div class="box"><button id="chdl">⬇ Download all changes</button></div>
   <div class="box" style="--c:var(--grn)"><h2>What works, per website</h2><div id="lessons"></div></div>
   <div class="box scroll"><table class="stack" id="chtable"><thead><tr><th>Date</th><th>Website</th><th>Change</th><th>Before</th><th>Day 7</th><th>Day 14</th><th>Day 28</th><th>Result</th></tr></thead><tbody></tbody></table></div>
 </section>
@@ -182,7 +191,7 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font
     <form class="form" id="af"><label>Website address<input id="adom" placeholder="example.com" autocomplete="off" required></label>
       <label>Type<select id="atype"><option value="textile">Textile (author: Kamrul Islam)</option><option value="other">Other</option></select></label>
       <button class="pri">Add website</button></form></div>
-  <div class="box"><h2>Your websites <small class="muted" id="scount"></small></h2><div id="slist"></div></div>
+  <div class="box"><h2>Your websites <small class="muted" id="scount"></small> <button id="sdl" style="min-height:34px;padding:4px 10px;font-size:13px;float:right">⬇ Download</button></h2><div id="slist"></div></div>
 </section>
 
 <section class="band view" id="v-connections">
@@ -469,7 +478,7 @@ async function loadAgent(){
     api('shompa_activity?select=*&order=at.desc&limit=25')]);
   }catch(e){return}
   renderAgentHome();renderFindings2();renderPlan();renderChanges();renderResults();
-  clearTimeout(pollT);if(F.some(f=>f.status==='working')||PL.some(p=>p.status==='writing'))pollT=setTimeout(loadAgent,6000);
+  clearTimeout(pollT);if(F.some(f=>['working','queued'].includes(f.status))||PL.some(p=>p.status==='writing'))pollT=setTimeout(loadAgent,6000);
 }
 function siteOpts(sel,all){const v=$(sel).value;$(sel).innerHTML=(all?'<option value="">All websites</option>':'')+sites.map(s=>`<option value="${s.id}">${esc(s.domain)}</option>`).join('');if(v)$(sel).value=v}
 function renderAgentHome(){
@@ -487,13 +496,14 @@ function renderFindings2(){
   siteOpts('fsite',true);
   const kinds=[...new Set(F.map(f=>f.kind))],kv=$('fkind').value;$('fkind').innerHTML='<option value="">All problems</option>'+kinds.map(k=>`<option value="${k}">${KIND[k]||k}</option>`).join('');$('fkind').value=kinds.includes(kv)?kv:'';
   const fs=$('fsite').value,fk=$('fkind').value,ok=f=>(!fs||f.site_id===fs)&&(!fk||f.kind===fk);
-  const open=F.filter(f=>ok(f)&&(f.status==='open'||f.status==='working'||f.status==='failed'));
-  $('flist2').innerHTML=open.map(f=>`<div class="box" data-f="${f.id}" style="--c:${f.status==='failed'?'var(--red)':'var(--vio)'}"><div style="font-size:13px"><b style="color:var(--vio)">${KIND[f.kind]||f.kind}</b> · ${esc(dom(f.site_id))}</div>
+  const open=F.filter(f=>ok(f)&&['open','queued','working','failed'].includes(f.status));
+  $('flist2').innerHTML=open.map(f=>`<div class="box${SEL.has(f.id)?' sel':''}" data-f="${f.id}" style="--c:${f.status==='failed'?'var(--red)':'var(--vio)'}"><div style="font-size:13px;display:flex;gap:10px;align-items:center;flex-wrap:wrap">${['open','failed'].includes(f.status)?`<label class="fsel"><input type="checkbox" data-fsel="${f.id}"${SEL.has(f.id)?' checked':''}> Select</label>`:''}<span><b style="color:var(--vio)">${KIND[f.kind]||f.kind}</b> · ${esc(dom(f.site_id))}</span></div>
     <h2 style="font-size:17px;margin:4px 0">${esc(f.headline)}</h2><div>${chips(f.detail)}</div><div class="sugg"><b style="color:var(--vio)">Suggested:</b> ${esc(f.suggestion||'')}</div>${lastUpd(f.url)}
     ${f.url?`<p style="font-size:13px;margin:4px 0"><a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(f.url)}</a></p>`:''}
-    ${f.status==='working'?'<p class="warn"><b>Working on it…</b></p>':`${f.status==='failed'?`<p class="bad" style="font-size:14px">Failed: ${esc(f.result)}</p>`:''}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${(BTN[f.kind]||[]).filter(b=>!['rewrite','draft','trash'].includes(b[0])).map(b=>`<button class="pri" data-d="${b[0]}">${b[1]}</button>`).join('')}<button data-d="draft">Draft</button><button data-d="trash">Trash</button><button data-fmtopen="1">Rewrite ▾</button><button data-d="manual">Manual</button><button data-d="submit">Submit to Google &amp; Bing</button><button data-d="share">Social share</button><button data-d="no_action">No action</button></div><div class="fmtrow"><span style="font-size:13px;align-self:center"><b>Rewrite as:</b></span>${FMT.map(x=>`<button data-d="rewrite" data-fmt="${x[0]}"${['best','product'].includes(x[0])?' title="Needs the Amazon product step"':''}>${x[1]}</button>`).join('')}</div>`}</div>`).join('')||'<p class="sub" style="margin-top:14px">No open findings. The weekly audit adds new ones.</p>';
+    ${f.status==='queued'?'<p class="warn"><b>Waiting in the queue…</b></p>':f.status==='working'?'<p class="warn"><b>Working on it…</b></p>':`${SEL.has(f.id)?`<div class="willdo">Will do: ${esc(pickLabel(f.id))}</div>`:''}${f.status==='failed'?`<p class="bad" style="font-size:14px">Failed: ${esc(f.result)}</p>`:''}<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">${(BTN[f.kind]||[]).filter(b=>!['rewrite','draft','trash'].includes(b[0])).map(b=>`<button class="pri" data-d="${b[0]}">${b[1]}</button>`).join('')}<button data-d="draft">Draft</button><button data-d="trash">Trash</button><button data-fmtopen="1">Rewrite ▾</button><button data-d="manual">Manual</button><button data-d="submit">Submit to Google &amp; Bing</button><button data-d="share">Social share</button><button data-d="no_action">No action</button></div><div class="fmtrow"><span style="font-size:13px;align-self:center"><b>Rewrite as:</b></span>${FMT.map(x=>`<button data-d="rewrite" data-fmt="${x[0]}"${['best','product'].includes(x[0])?' title="Needs the Amazon product step"':''}>${x[1]}</button>`).join('')}</div>`}</div>`).join('')||'<p class="sub" style="margin-top:14px">No open findings. The weekly audit adds new ones.</p>';
   const hist=F.filter(f=>ok(f)&&['done','manual','rejected'].includes(f.status));
   $('fhcount').textContent=`(${hist.length})`;
+  markPicks();updSelCount();renderAuto();
   $('fhist').innerHTML=hist.slice(0,80).map(f=>`<div style="padding:8px 0;border-bottom:1px solid var(--line);font-size:14px"><span class="pill ${f.status==='done'?'ok':f.status==='rejected'?'bad':'warn'}">${f.status}</span> <b>${esc(dom(f.site_id))}</b> ${esc(f.headline)}<div class="muted">${esc(f.result||'')}</div></div>`).join('');
 }
 function renderPlan(){
@@ -533,6 +543,7 @@ $('cplan').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled
 $('cwrite').addEventListener('click',async e=>{const b=e.currentTarget;b.disabled=true;try{const j=await agent({action:'write_now',site:$('csite').value});$('cmsg').textContent=j.message;setTimeout(loadAgent,3000)}catch(err){toast(err.message,true)}finally{b.disabled=false}});
 document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.fmtopen){b.closest('[data-f]').querySelector('.fmtrow').classList.toggle('on');return}
+  if(b.dataset.d&&SEL.has(+b.closest('[data-f]')?.dataset.f)){const id=+b.closest('[data-f]').dataset.f;const cur=PICK.get(id);const k=b.dataset.d+':'+(b.dataset.fmt||'info');if(cur&&cur.k===k)PICK.delete(id);else PICK.set(id,{k,d:b.dataset.d,fmt:b.dataset.fmt||'info',label:(b.dataset.fmt?'Rewrite as '+b.textContent.trim():b.textContent.trim().replace(/^Tap again to /,''))});renderFindings2();return}
   if(b.dataset.d){const card=b.closest('[data-f]');const d=b.dataset.d;
     if(['trash','reject'].includes(d)&&b.dataset.sure!=='1'){b.dataset.sure='1';b.textContent=d==='trash'?'Tap again to trash':'Tap again to reject';return}
     card.querySelectorAll('button').forEach(x=>x.disabled=true);
@@ -608,6 +619,36 @@ function renderFeed(){
       ${kw.length?kw.map(q=>`<span class="chip ${q.source==='bing'?'c-kb':'c-kw'}">${q.source==='bing'?'B':'G'} ${esc(q.query)}</span>`).join(''):`<span class="muted" style="font-size:12.5px">${KQ.some(q=>q.site_id===c.site_id&&q.url===c.page)?'no search keywords recorded for this page':'search keywords loading…'}</span>`}</div></div>`}).join('')||'<p class="sub">No clicks yet. The first click appears here within 20 seconds.</p>';
 }
 function kAuto(){clearInterval(kTimer);kTimer=setInterval(()=>{if(location.hash==='#clicks'&&document.visibilityState==='visible')loadClicks(true)},20000)}
+
+/* ---------- bulk selection, auto mode, downloads ---------- */
+const SEL=new Set(),PICK=new Map();
+const SUGG={title_mismatch:'New title',low_ctr:'New title',thin:'Rewrite',not_indexed:'Submit to Google & Bing',off_topic:'Draft',old_content:'Trash (or rewrite when the weekly trash limit is reached)',duplicate:'Trash the weaker one (or draft)'};
+function pickLabel(id){const p=PICK.get(id);if(p)return p.label;const f=F.find(x=>x.id===id);return `Suggested · ${SUGG[f?.kind]||'agent decides'}`}
+function markPicks(){document.querySelectorAll('#flist2 [data-f]').forEach(c=>{const p=PICK.get(+c.dataset.f);c.querySelectorAll('button[data-d]').forEach(b=>{const on=p&&p.k===b.dataset.d+':'+(b.dataset.fmt||'info');b.classList.toggle('picked',!!on);if(on&&!/^✓/.test(b.textContent))b.textContent='✓ '+b.textContent})})}
+function updSelCount(){const shown=[...document.querySelectorAll('#flist2 [data-fsel]')];$('fselcount').textContent=`${SEL.size} selected`;$('fselall').checked=shown.length>0&&shown.every(x=>SEL.has(+x.dataset.fsel))}
+document.addEventListener('change',e=>{const t=e.target;
+  if(t.dataset&&t.dataset.fsel){const id=+t.dataset.fsel;if(t.checked)SEL.add(id);else{SEL.delete(id);PICK.delete(id)}renderFindings2();return}
+  if(t.id==='fselall'){document.querySelectorAll('#flist2 [data-fsel]').forEach(x=>{const id=+x.dataset.fsel;if(t.checked)SEL.add(id);else{SEL.delete(id);PICK.delete(id)}});renderFindings2();return}
+  if(t.dataset&&t.dataset.auto){const on=t.checked;t.disabled=true;agent({action:'site_auto',site:t.dataset.auto,on}).then(j=>{toast(j.message);const s=sites.find(x=>x.id===t.dataset.auto);if(s)s.auto_mode=on;renderAuto()}).catch(err=>{toast(err.message,true);t.checked=!on}).finally(()=>t.disabled=false)}
+});
+async function bulk(auto){const ids=[...SEL].filter(id=>{const f=F.find(x=>x.id===id);return f&&['open','failed'].includes(f.status)});if(!ids.length)return toast('Tick at least one finding first.',true);
+  const items=ids.map(id=>{const p=PICK.get(id);return {finding:id,decision:auto||!p?'suggested':p.d,format:p?p.fmt:'info'}});
+  const bt=[$('fupd'),$('fauto')];bt.forEach(x=>x.disabled=true);
+  try{const j=await agent({action:'decide_bulk',items,auto});toast(j.message);ids.forEach(id=>{const f=F.find(x=>x.id===id);if(f)f.status='queued'});SEL.clear();PICK.clear();renderFindings2();setTimeout(loadAgent,4000)}catch(err){toast(err.message,true)}finally{bt.forEach(x=>x.disabled=false)}}
+document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.id==='fupd')bulk(false);if(b.id==='fauto')bulk(true);
+  if(b.id==='fdl'){const fs=$('fsite').value,fk=$('fkind').value;csv('agent-findings',F.filter(f=>(!fs||f.site_id===fs)&&(!fk||f.kind===fk)).map(f=>({Date:f.created_at?.slice(0,10),Website:dom(f.site_id),Problem:KIND[f.kind]||f.kind,Headline:f.headline,Detail:f.detail,Suggested:f.suggestion,Status:f.status,Decision:f.decision||'',Result:f.result||'',URL:f.url||''})))}
+  if(b.id==='rdl'){const rs=$('rsite').value,days=+$('rwhen').value,from=days?Date.now()-days*864e5:0;const m=x=>x?`G ${x.g_clicks??'-'} cl/${x.g_impr??'-'} im; B ${x.b_clicks??x.clicks??0} cl/${x.b_impr??x.impr??0} im`:'';csv('update-results',CH.filter(c=>(!rs||c.site_id===rs)&&+new Date(c.made_at)>=from&&c.kind!=='cleanup').map(c=>({Date:c.made_at?.slice(0,10),Website:dom(c.site_id),Change:c.kind,What:c.what,URL:c.url||'',Before:m(c.before),'Day 7':m(c.d7),'Day 15':m(c.d14),'Day 30':m(c.d28),'Day 60':m(c.d60),'Day 90':m(c.d90),Result:c.verdict||'waiting'})))}
+  if(b.id==='cdl')csv('content-plan',PL.map(p=>({Date:p.planned_for,Website:dom(p.site_id),Keyword:p.keyword,Type:p.kind||'',Source:p.source||'',Volume:p.volume??'',Why:p.why||'',Status:p.status,URL:p.url||'',Message:p.message||''})));
+  if(b.id==='chdl'){const m=x=>x?`${x.clicks??x.b_clicks??0} clicks / ${x.impr??x.b_impr??0} impr`:'';csv('changes',CH.map(c=>({Date:c.made_at?.slice(0,16).replace('T',' '),Website:dom(c.site_id),Kind:c.kind,Change:c.what,URL:c.url||'',Before:m(c.before),'Day 7':m(c.d7),'Day 14':m(c.d14),'Day 28':m(c.d28),Result:c.verdict||'waiting'})))}
+  if(b.id==='sdl')csv('websites',sites.map(s=>({Website:s.domain,Type:s.site_type,Author:s.author_name||'',Connected:s.connector_ok?'yes':'no','Auto mode':s.auto_mode?'on':'off','Bing site':s.bing_site||'','Search Console':s.gsc_property||'',Status:s.connector_msg||''})));
+  if(b.id==='kdl'||b.id==='kdltoday'){const t0=new Date();t0.setHours(0,0,0,0);const ks=$('ksite').value,days=+$('kwhen').value,from=b.id==='kdltoday'?+t0:(days===1?+t0:Date.now()-days*864e5);const st=a=>{const r=CC.find(x=>x.asin===a);return r?(r.status==='done'?'Done':'No campaign'):'Pending'};
+    csv(b.id==='kdltoday'?'amazon-clicks-today':'amazon-clicks',KC.filter(c=>(!ks||c.site_id===ks)&&+new Date(c.at)>=from).map(c=>({Time:new Date(c.at).toLocaleString(),Website:dom(c.site_id),'Page URL':c.page,'Came from':srcName(c.source),'Social post':c.utm_content||'',Product:c.product||'',ASIN:c.asin||'','Amazon link':c.asin?`https://www.amazon.com/dp/${c.asin}`:'','Link text':c.link_text||'',Section:c.heading||'','Page keywords (Google/Bing)':KQ.filter(q=>q.site_id===c.site_id&&q.url===c.page&&q.query).slice(0,8).map(q=>(q.source==='bing'?'B: ':'G: ')+q.query).join(' | '),'Creator Connections':c.asin?st(c.asin):''})))}
+});
+function renderAuto(){if(!$('autolist'))return;$('autolist').innerHTML=sites.map(s=>`<label class="autosw"><span><b>${esc(s.domain)}</b> ${s.auto_mode?'<span class="on">· AUTO</span>':'<span class="muted">· manual</span>'}</span><span style="display:flex;gap:6px;align-items:center">Auto <input type="checkbox" data-auto="${s.id}"${s.auto_mode?' checked':''}></span></label>`).join('')}
+function csv(name,rows){if(!rows.length)return toast('Nothing to download in this view.',true);const cols=Object.keys(rows[0]);const q=v=>{const t=String(v??'');return /[",\n\r]/.test(t)?`"${t.replace(/"/g,'""')}"`:t};
+  const text='﻿'+[cols.map(q).join(','),...rows.map(r=>cols.map(c=>q(r[c])).join(','))].join('\r\n');
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:'text/csv;charset=utf-8'}));a.download=`${name}-${new Date().toISOString().slice(0,10)}.csv`;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);toast(`Downloaded ${rows.length} rows (opens in Excel).`)}
 
 /* ---------- Creator Connections list ---------- */
 let CC=[],ccFilter='pending';
