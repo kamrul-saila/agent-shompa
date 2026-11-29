@@ -52,6 +52,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font
 .ck .chip{font-weight:600}.ck .c-prod{background:light-dark(#fff1de,#3d2a10);color:light-dark(#9a4f00,#ffc98a)}.ck .c-link{background:light-dark(#e6efff,#15284a);color:light-dark(#1d4fb8,#a9c6ff)}.ck .c-head{background:light-dark(#eef0f3,#2a2f36);color:light-dark(#3e4a57,#c5ced8)}.ck .c-kw{background:light-dark(#e3f5f2,#123a35);color:light-dark(#0b6b5e,#8fe3d3)}.ck .c-kb{background:light-dark(#e8f1fb,#14304d);color:light-dark(#0c5aa6,#9fcbff)}.ck .c-post{background:light-dark(#f8e8f4,#3b1736);color:light-dark(#9a2b86,#f3b2e6)}
 .ck h3{font-size:16px;margin:0;word-break:break-word}.ck .lbl{font-size:12.5px;color:var(--mute);margin:8px 0 2px;text-transform:uppercase;letter-spacing:.04em}.ck .tot{font-size:26px;font-weight:800;line-height:1;color:var(--org)}.ck .tot small{display:block;font-size:12px;font-weight:500;color:var(--mute)}
 .srcbar{display:flex;height:14px;border-radius:7px;overflow:hidden;margin-top:10px}.srcbar i{display:block;height:100%}
+.cc{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}.cc b{word-break:break-word}.cc .meta{font-size:13px;color:var(--mute)}.cc .acts{display:flex;gap:6px;flex-wrap:wrap;grid-column:1/-1}.cc .acts button{min-height:40px;padding:6px 12px;font-size:14px}
+.st{font-size:12.5px;font-weight:700;padding:2px 10px;border-radius:999px;white-space:nowrap}.st.pending{background:#fff1de;color:#9a4f00}.st.done{background:#e3f6ea;color:#18864b}.st.none{background:#eef0f3;color:#5a6b7d}.st.new{background:#18864b;color:#fff;margin-left:4px}
+#ccf button{min-height:36px;padding:4px 12px;font-size:14px;border-radius:999px}#ccf button.on{background:var(--org);border-color:var(--org);color:#fff}
+@media(max-width:600px){.cc{grid-template-columns:minmax(0,1fr)}}
 .view{display:none}.view.on{display:block}
 #login{max-width:440px}
 @media(max-width:700px){.row,.secret{grid-template-columns:minmax(0,1fr)}}
@@ -124,6 +128,10 @@ table{width:100%;border-collapse:collapse;font-size:15px}th{text-align:left;font
   <p class="sub">Every click from your websites to Amazon: which page, which product, which link and section, and where the visitor came from. Your own visits are not counted. Search keywords come from Google and Bing for that page.</p>
   <div class="box"><div class="form"><label>Website<select id="ksite"></select></label><label>Period<select id="kwhen"><option value="1">Today</option><option value="7" selected>Last 7 days</option><option value="30">Last 30 days</option><option value="90">Last 90 days</option></select></label><label>Came from<select id="ksrc"><option value="">All sources</option></select></label><button id="kreload">Refresh</button></div></div>
   <div class="kpis" id="kk" style="margin-top:12px"></div>
+  <div class="box" style="--c:var(--org)" id="ccbox"><h2>Creator Connections <small class="muted" style="font-weight:400;font-size:14px">extra commission on clicked products</small></h2>
+    <p class="sub" style="font-size:14px">Every product visitors clicked, once. <b>Open in Creator Connections</b> copies the product's ASIN and opens Amazon: tap the search box, paste, search, and press Accept if a campaign appears. Then mark it here. A product marked Done or No campaign is never asked again.</p>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px" id="ccf"></div>
+    <div id="cclist"></div></div>
   <div class="box" style="--c:var(--teal)"><h2>Where the visitors came from</h2><div class="srcbar" id="ksbar"></div><div class="legend" id="kslegend"></div></div>
   <div id="klist"></div>
 </section>
@@ -534,12 +542,12 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
 
 /* ---------- Amazon clicks (Clicks tab) ---------- */
 let KC=[],KQ=[],kLoaded=0;
-const SRC={google:['Google','#1a73e8'],bing:['Bing','#0f9d8a'],facebook:['Facebook','#1877f2'],pinterest:['Pinterest','#e60023'],instagram:['Instagram','#c13584'],quora:['Quora','#b92b27'],reddit:['Reddit','#ff4500'],x:['X / Twitter','#333'],youtube:['YouTube','#ff0000'],chatgpt:['ChatGPT','#10a37f'],copilot:['Copilot','#7b61ff'],perplexity:['Perplexity','#20808d'],yahoo:['Yahoo','#6001d2'],duckduckgo:['DuckDuckGo','#de5833'],linkedin:['LinkedIn','#0a66c2'],tiktok:['TikTok','#111'],direct:['Direct / unknown','#8a94a3'],other:['Other websites','#b08a2e']};
+const SRC={google:['Google','#ea4335'],bing:['Bing','#0f9d8a'],facebook:['Facebook','#1877f2'],pinterest:['Pinterest','#e60023'],instagram:['Instagram','#c13584'],quora:['Quora','#b92b27'],reddit:['Reddit','#ff4500'],x:['X / Twitter','#333'],youtube:['YouTube','#ff0000'],chatgpt:['ChatGPT','#10a37f'],copilot:['Copilot','#7b61ff'],perplexity:['Perplexity','#20808d'],yahoo:['Yahoo','#6001d2'],duckduckgo:['DuckDuckGo','#de5833'],linkedin:['LinkedIn','#0a66c2'],tiktok:['TikTok','#111'],direct:['Direct / unknown','#8a94a3'],other:['Other websites','#b08a2e']};
 const srcName=k=>(SRC[k]||[k])[0],srcCol=k=>(SRC[k]||[0,'#7a6a12'])[1];
 async function loadClicks(force){
   if(!force&&Date.now()-kLoaded<60000)return renderClicks();
   const since=new Date(Date.now()-90*864e5).toISOString();
-  try{[KC,KQ]=await Promise.all([api(`shompa_amz_clicks?select=site_id,at,page,asin,product,link_text,heading,source,utm_content&at=gte.${since}&order=at.desc&limit=20000`),api('shompa_page_queries?select=site_id,url,source,query,clicks,impressions,position&order=impressions.desc&limit=5000')]);kLoaded=Date.now()}
+  try{await loadCC();[KC,KQ]=await Promise.all([api(`shompa_amz_clicks?select=site_id,at,page,asin,product,link_text,heading,source,utm_content&at=gte.${since}&order=at.desc&limit=20000`),api('shompa_page_queries?select=site_id,url,source,query,clicks,impressions,position&order=impressions.desc&limit=5000')]);kLoaded=Date.now()}
   catch(e){toast(e.message,true)}
   renderClicks();
 }
@@ -560,6 +568,7 @@ function renderClicks(){
   $('ksbar').innerHTML=srcs.map(([k,n])=>`<i style="width:${n/tot*100}%;background:${srcCol(k)}" title="${esc(srcName(k))}: ${n}"></i>`).join('')||'<i style="width:100%;background:var(--line)"></i>';
   $('kslegend').innerHTML=srcs.map(([k,n])=>`<span><i style="background:${srcCol(k)}"></i>${esc(srcName(k))} <b>${n}</b> (${Math.round(n/tot*100)}%)</span>`).join('')||'<span>No clicks in this period yet.</span>';
   const chips=(arr,cls,max=12)=>arr.slice(0,max).map(([k,n])=>`<span class="chip ${cls}">${esc(k)} · ${n}</span>`).join('')+(arr.length>max?`<span class="muted" style="font-size:13px"> +${arr.length-max} more</span>`:'');
+  renderCC();
   $('klist').innerHTML=pages.slice(0,300).map(([key,n])=>{
     const [sid,page]=key.split('|'),P=L.filter(c=>c.site_id===sid&&c.page===page);
     const prods=tally(P,c=>c.product||c.asin||null),links=tally(P,c=>c.link_text),heads=tally(P,c=>c.heading),ps=tally(P,c=>c.source),posts=tally(P,c=>c.utm_content?`${srcName(c.source)} ${c.utm_content}`:null);
@@ -579,6 +588,38 @@ function renderClicks(){
 }
 ['ksite','kwhen','ksrc'].forEach(id=>document.addEventListener('change',e=>{if(e.target.id===id)renderClicks()}));
 document.addEventListener('click',e=>{if(e.target.id==='kreload')loadClicks(true)});
+
+/* ---------- Creator Connections list ---------- */
+let CC=[],ccFilter='pending';
+const CC_URL='https://affiliate-program.amazon.com/p/connect/requests';
+async function loadCC(){try{CC=await api('shompa_cc?select=asin,status,product,updated_at')}catch(e){CC=[]}}
+function renderCC(){
+  const today0=new Date();today0.setHours(0,0,0,0);
+  const by=new Map();
+  for(const c of KC){if(!c.asin)continue;const x=by.get(c.asin)||{asin:c.asin,product:'',n:0,n7:0,pages:new Set(),first:Infinity,last:0,sites:new Set()};x.n++;if(+new Date(c.at)>=Date.now()-7*864e5)x.n7++;if(!x.product&&c.product)x.product=c.product;x.pages.add(c.page);x.sites.add(c.site_id);const t=+new Date(c.at);x.first=Math.min(x.first,t);x.last=Math.max(x.last,t);by.set(c.asin,x)}
+  for(const r of CC)if(!by.has(r.asin))by.set(r.asin,{asin:r.asin,product:r.product||'',n:0,n7:0,pages:new Set(),first:0,last:0,sites:new Set()});
+  const st=a=>(CC.find(r=>r.asin===a)||{}).status||'pending';
+  const all=[...by.values()].map(x=>({...x,status:st(x.asin),isNew:x.first>=+today0}));
+  const cnt=k=>all.filter(x=>x.status===k).length;
+  $('ccf').innerHTML=[['pending','🟠 Pending'],['done','🟢 Done'],['none','⚪ No campaign']].map(([k,l])=>`<button data-ccf="${k}" class="${ccFilter===k?'on':''}">${l} · ${cnt(k)}</button>`).join('');
+  const L=all.filter(x=>x.status===ccFilter).sort((a,b)=>(b.isNew-a.isNew)||(b.n7-a.n7)||(b.n-a.n)||(b.last-a.last));
+  const name=x=>x.product||x.asin;
+  $('cclist').innerHTML=L.slice(0,300).map(x=>`<div class="cc" data-asin="${esc(x.asin)}" data-name="${esc(x.product)}">
+    <div><b>${esc(name(x))}</b>${x.isNew&&x.status==='pending'?'<span class="st new">NEW TODAY</span>':''}<div class="meta">ASIN ${esc(x.asin)} · ${x.n} click${x.n===1?'':'s'} (90 days)${x.n7?`, ${x.n7} this week`:''} · ${x.pages.size} page${x.pages.size===1?'':'s'}${x.sites.size?` · ${[...x.sites].map(dom).map(esc).join(', ')}`:''}</div></div>
+    <span class="st ${x.status}">${x.status==='pending'?'Pending':x.status==='done'?'Done':'No campaign'}</span>
+    <div class="acts">${x.status==='pending'?`<button class="pri" data-ccopen>Open in Creator Connections</button>${x.product?'<button data-ccname>Copy name</button>':''}<button data-ccset="done">✓ Mark done</button><button data-ccset="none">No campaign</button>`:`<button data-ccopen>Open again</button><button data-ccset="pending">Move back to pending</button>`}</div></div>`).join('')||`<p class="sub" style="margin-top:10px">${ccFilter==='pending'?'Nothing to do: every clicked product is handled. New ones appear here as soon as visitors click them.':'None yet.'}</p>`;
+}
+async function ccCopy(t){try{await navigator.clipboard.writeText(t);return true}catch(e){const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();let ok=false;try{ok=document.execCommand('copy')}catch(_){}a.remove();return ok}}
+document.addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.ccf){ccFilter=b.dataset.ccf;renderCC();return}
+  const row=b.closest('.cc');if(!row)return;const asin=row.dataset.asin;
+  if(b.hasAttribute('data-ccopen')){const ok=await ccCopy(asin);window.open(CC_URL,'_blank','noopener');toast(ok?`ASIN ${asin} copied. Paste it in the Creator Connections search box.`:`Search for ASIN ${asin} in Creator Connections.`);return}
+  if(b.hasAttribute('data-ccname')){const ok=await ccCopy(row.dataset.name);toast(ok?'Product name copied.':'Could not copy.',!ok);return}
+  if(b.dataset.ccset){const status=b.dataset.ccset;row.querySelectorAll('button').forEach(x=>x.disabled=true);
+    try{await api('shompa_cc?on_conflict=owner,asin',{method:'POST',headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:JSON.stringify({asin,status,product:row.dataset.name||null,updated_at:new Date().toISOString()})});
+      const r=CC.find(x=>x.asin===asin);if(r)r.status=status;else CC.push({asin,status,product:row.dataset.name});renderCC();toast(status==='done'?'Marked done.':status==='none'?'Marked: no campaign.':'Moved back to pending.')}
+    catch(err){toast(err.message,true);row.querySelectorAll('button').forEach(x=>x.disabled=false)}}
+});
 
 /* ---------- Connect buttons: Google, Facebook, Pinterest (Step 10–11) ---------- */
 const CB=p=>`${URLB}/functions/v1/shompa-agent/oauth/${p}`;
